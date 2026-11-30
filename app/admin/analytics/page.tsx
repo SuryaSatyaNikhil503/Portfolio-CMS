@@ -6,8 +6,8 @@ import { fmtDuration } from "@/lib/analytics/series";
 
 export const dynamic = "force-dynamic";
 
-export default async function VisitorsPage({ searchParams }: { searchParams: { days?: string } }) {
-  const days = parseDays(searchParams.days);
+export default async function VisitorsPage({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
+  const days = parseDays((await searchParams).days);
   const [o, sessions] = await Promise.all([getOverview(days), getSessions(days, 40)]);
   const byTime = [...o.sources].sort((a, b) => b.avgSeconds - a.avgSeconds);
   const total = Math.max(1, o.devices.reduce((a, d) => a + d.n, 0));

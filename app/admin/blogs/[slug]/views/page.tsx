@@ -9,9 +9,10 @@ import { fmtDuration } from "@/lib/analytics/series";
 
 export const dynamic = "force-dynamic";
 
-export default async function BlogViewsPage({ params, searchParams }: { params: { slug: string }; searchParams: { days?: string } }) {
-  const days = parseDays(searchParams.days);
-  const d = await getBlogViews(params.slug, days);
+export default async function BlogViewsPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ days?: string }> }) {
+  const [{ slug }, sp] = await Promise.all([params, searchParams]);
+  const days = parseDays(sp.days);
+  const d = await getBlogViews(slug, days);
   if (!d) notFound();
   const since = d.detailsSince ? d.detailsSince.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : null;
 

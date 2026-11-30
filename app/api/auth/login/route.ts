@@ -5,50 +5,59 @@ import bcrypt from "bcryptjs";
 import prisma from "@/lib/prisma";
 import { setAuthCookie } from "@/lib/auth";
 
+// Compared against when the email is unknown, so a wrong email takes as long as a wrong password
+// and response timing cannot reveal whether an account exists. (Cost 12, same as scripts/seed-admin.ts;
+// the hash of a random throwaway string nobody knows.)
+const DUMMY_HASH = "$2b$12$6kw8kRcqow5pbHU4qsO3uerRZaZyWovPSb1BwlObRCTHYdi6iJsVm";
+
+// Slows password guessing. In memory and per server instance, so it is a first line of defence and not a
+// replacement for a platform firewall rate limit. Keyed by email; it never stores IP addresses.
+const MAX_FAILURES = 5;
+const WINDOW_MS = 15 * 60_000;
+const failures = new Map<string, { n: number; t: number }>();
+function locked(key: string): boolean {
+  const f = failures.get(key);
+  if (!f) return false;
+  if (Date.now() - f.t > WINDOW_MS) { failures.delete(key); return false; }
+  return f.n >= MAX_FAILURES;
+}
+function recordFailure(key: string) {
+  const now = Date.now();
+  const f = failures.get(key);
+  if (!f || now - f.t > WINDOW_MS) failures.set(key, { n: 1, t: now });
+  else f.n++;
+  if (failures.size > 5000) failures.clear();
+}
+
+const noStore = { "Cache-Control": "no-store" };
+const fail = (error: string, status: number) => NextResponse.json({ error }, { status, headers: noStore });
+
 export async function POST(request: NextRequest) {
   try {
-    const { email, password } = await request.json();
+    const body = await request.json().catch(() => null);
+    const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
+    const password = typeof body?.password === "string" ? body.password : "";
 
-    if (!email || !password) {
-      return NextResponse.json(
-        { error: "Email and password are required" },
-        { status: 400 }
-      );
+    if (!email || !password || email.length > 254 || password.length > 256) {
+      return fail("Email and password are required", 400);
     }
+    if (locked(email)) return fail("Too many attempts. Try again in 15 minutes.", 429);
 
-    const user = await prisma.user.findUnique({
-      where: { email: email.toLowerCase() },
-    });
-    if (!user) {
-      return NextResponse.json(
-        { error: "Invalid credentials" },
-        { status: 401 }
-      );
+    const user = await prisma.user.findUnique({ where: { email } });
+    const isMatch = await bcrypt.compare(password, user?.password ?? DUMMY_HASH);
+    if (!user || !isMatch || user.role !== "admin") {
+      recordFailure(email);
+      return fail("Invalid credentials", 401);
     }
+    failures.delete(email);
 
-    const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) {
-      return NextResponse.json(
-        { error: "Invalid credentials" },
-        { status: 401 }
-      );
-    }
+    // The session token travels only in the HttpOnly Set-Cookie header. It is never put in the
+    // response body, so page JavaScript (including any injected script) cannot read it.
+    await setAuthCookie({ userId: user.id, email: user.email, role: user.role });
 
-    await setAuthCookie({
-      userId: user.id,
-      email: user.email,
-      role: user.role,
-    });
-
-    return NextResponse.json({
-      success: true,
-      user: { id: user.id, email: user.email, name: user.name },
-    });
+    return NextResponse.json({ success: true }, { headers: noStore });
   } catch (error) {
-    console.error("Login error:", error);
-    return NextResponse.json(
-      { error: "Internal server error" },
-      { status: 500 }
-    );
+    console.error("Login error:", error instanceof Error ? error.message : "unknown");
+    return fail("Internal server error", 500);
   }
 }

@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { use, useEffect, useState } from "react";
 import BlogEditor, { type BlogDraft } from "@/editor/BlogEditor";
 
-export default function EditBlogPage({ params }: { params: { slug: string } }) {
-  const { slug } = params;
+export default function EditBlogPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = use(params);
   const [draft, setDraft] = useState<BlogDraft | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "missing">("loading");
 

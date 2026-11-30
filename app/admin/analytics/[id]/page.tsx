@@ -10,8 +10,9 @@ export const dynamic = "force-dynamic";
 
 const EVENT_LABEL: Record<string, string> = { resume_download: "Downloaded résumé", newsletter_subscribe: "Subscribed to newsletter", comment: "Left a comment" };
 
-export default async function JourneyPage({ params }: { params: { id: string } }) {
-  const s = await getSession(params.id);
+export default async function JourneyPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const s = await getSession(id);
   if (!s) notFound();
   const start = s.startedAt.getTime();
   const total = s.views.reduce((a, v) => a + v.activeSeconds, 0);

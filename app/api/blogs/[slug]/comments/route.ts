@@ -3,6 +3,9 @@ export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
 import prisma from "@/lib/prisma";
 
+// Commenter emails are private: they are stored for the admin only and never sent to the public.
+const PUBLIC = { authorEmail: true } as const;
+
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ slug: string }> }
@@ -14,10 +17,12 @@ export async function GET(
 
     const comments = await prisma.comment.findMany({
       where: { blogId: blog.id, parentId: null, isApproved: true },
+      omit: PUBLIC,
       include: {
         reactions: true,
         replies: {
           where: { isApproved: true },
+          omit: PUBLIC,
           include: { reactions: true },
           orderBy: { createdAt: "asc" },
         },
@@ -38,7 +43,10 @@ export async function POST(
 ) {
   try {
     const { slug } = await params;
-    const { authorName, authorEmail, content, parentId } = await request.json();
+    const body = await request.json().catch(() => null);
+    const str = (v: unknown) => (typeof v === "string" ? v : "");
+    const authorName = str(body?.authorName), authorEmail = str(body?.authorEmail), content = str(body?.content);
+    const parentId = typeof body?.parentId === "string" && body.parentId ? body.parentId : null;
 
     if (!authorName?.trim() || !authorEmail?.trim() || !content?.trim()) {
       return NextResponse.json({ error: "Name, email, and content are required" }, { status: 400 });
@@ -52,6 +60,14 @@ export async function POST(
 
     const blog = await prisma.blog.findUnique({ where: { slug }, select: { id: true } });
     if (!blog) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    if (authorName.trim().length > 100 || authorEmail.trim().length > 254) {
+      return NextResponse.json({ error: "Name or email too long" }, { status: 400 });
+    }
+    // A reply must point at an approved top-level comment on this same post.
+    if (parentId) {
+      const parent = await prisma.comment.findFirst({ where: { id: parentId, blogId: blog.id, parentId: null, isApproved: true }, select: { id: true } });
+      if (!parent) return NextResponse.json({ error: "Comment not found" }, { status: 400 });
+    }
 
     const comment = await prisma.comment.create({
       data: {
@@ -59,9 +75,10 @@ export async function POST(
         authorName: authorName.trim(),
         authorEmail: authorEmail.toLowerCase().trim(),
         content: content.trim(),
-        parentId: parentId || null,
+        parentId,
       },
-      include: { reactions: true, replies: true },
+      omit: PUBLIC,
+      include: { reactions: true, replies: { omit: PUBLIC } },
     });
 
     return NextResponse.json({ comment }, { status: 201 });
