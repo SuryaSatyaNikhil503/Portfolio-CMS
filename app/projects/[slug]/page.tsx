@@ -4,12 +4,17 @@ import { notFound } from "next/navigation";
 import prisma from "@/lib/prisma";
 import TipTapRenderer, { TipTapNode } from "@/components/TipTapRenderer";
 import Icon from "@/components/ui/Icon";
+import { getAuthUser } from "@/lib/auth";
+import { caseStudySchema } from "@/lib/career/schemas";
+import CaseStudy from "@/components/career/CaseStudy";
 
 export const dynamic = "force-dynamic";
 
 async function getProject(slug: string) {
   try {
     const project = await prisma.project.findUnique({ where: { slug } });
+    // Drafts are visible only to the logged-in admin (preview).
+    if (project && !project.published && !(await getAuthUser().catch(() => null))) return null;
     return project;
   } catch (error) {
     console.error("Error fetching project:", error);
@@ -54,6 +59,7 @@ export default async function ProjectDetailPage({
   }
 
   const hasDescription = ((project.description as unknown as TipTapNode).content?.length ?? 0) > 0;
+  const cs = project.caseStudy ? caseStudySchema.safeParse(project.caseStudy) : null;
 
   return (
     <>
@@ -81,7 +87,7 @@ export default async function ProjectDetailPage({
         </div>
       </div>
 
-      <div className="cover">
+      {(project.thumbnail || !cs?.success) && <div className="cover">
         <div className="coverbox">
           {project.thumbnail ? (
             <Image fill src={project.thumbnail} alt={project.title} sizes="(max-width: 980px) 100vw, 980px" style={{ objectFit: "cover" }} priority />
@@ -89,7 +95,11 @@ export default async function ProjectDetailPage({
             <div className="ph v1" style={{ width: "100%", height: "100%" }} />
           )}
         </div>
-      </div>
+      </div>}
+
+      {!project.published && <p className="muted" role="status" style={{ textAlign: "center", fontWeight: 700 }}>Draft preview: only you can see this project.</p>}
+
+      {cs?.success && <CaseStudy cs={cs.data} title={project.title} />}
 
       {hasDescription && (
         <section className="sec">

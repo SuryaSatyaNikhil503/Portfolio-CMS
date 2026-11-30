@@ -12,6 +12,7 @@ export const dynamic = "force-dynamic";
 async function getProjects() {
   try {
     const projects = await prisma.project.findMany({
+      where: { published: true },
       orderBy: [
         { featured: "desc" },
         { createdAt: "desc" },
