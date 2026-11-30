@@ -68,6 +68,13 @@ export async function middleware(request: NextRequest) {
 
   // If already authenticated, bounce away from the login page
   if (isLoginPage) {
+    // Sent here by requireAdminPage: the token is validly signed but the account was removed or
+    // demoted. Clear the cookie and show the form, instead of bouncing to /admin and looping.
+    if (request.nextUrl.searchParams.has("expired")) {
+      const response = NextResponse.next({ request: { headers: requestHeaders } });
+      if (token) response.cookies.delete(TOKEN_NAME);
+      return response;
+    }
     if (token && secret && (await verifyJWT(token, secret))) {
       return NextResponse.redirect(new URL("/admin", request.url));
     }

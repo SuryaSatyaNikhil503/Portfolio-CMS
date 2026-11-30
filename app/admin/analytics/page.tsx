@@ -1,4 +1,5 @@
 import PageHead from "@/components/admin/PageHead";
+import { requireAdminPage } from "@/lib/auth";
 import { AreaChart, HBars, Donut, sourceColor } from "@/components/admin/Charts";
 import { DaysTabs, PrivacyBar, SessionsTable } from "@/components/admin/AnalyticsParts";
 import { getOverview, getSessions, parseDays } from "@/lib/analytics/queries";
@@ -7,6 +8,7 @@ import { fmtDuration } from "@/lib/analytics/series";
 export const dynamic = "force-dynamic";
 
 export default async function VisitorsPage({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
+  await requireAdminPage();
   const days = parseDays((await searchParams).days);
   const [o, sessions] = await Promise.all([getOverview(days), getSessions(days, 40)]);
   const byTime = [...o.sources].sort((a, b) => b.avgSeconds - a.avgSeconds);

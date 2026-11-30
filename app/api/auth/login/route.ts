@@ -26,7 +26,12 @@ function recordFailure(key: string) {
   const f = failures.get(key);
   if (!f || now - f.t > WINDOW_MS) failures.set(key, { n: 1, t: now });
   else f.n++;
-  if (failures.size > 5000) failures.clear();
+  if (failures.size > 5000) {
+    // Prune instead of clearing, so spraying junk emails can't reset the counter for a real account.
+    for (const [k, v] of failures) if (now - v.t > WINDOW_MS) failures.delete(k);
+    // Still full: drop one-off misses (what a spray produces) and keep emails with repeated failures.
+    for (const [k, v] of failures) { if (failures.size <= 5000) break; if (k !== key && v.n <= 1) failures.delete(k); }
+  }
 }
 
 const noStore = { "Cache-Control": "no-store" };

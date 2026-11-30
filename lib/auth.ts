@@ -1,6 +1,7 @@
 import jwt from "jsonwebtoken";
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
+import { redirect } from "next/navigation";
 import prisma from "./prisma";
 
 const TOKEN_NAME = "portfolio_token";
@@ -59,6 +60,19 @@ export async function getAuthUser(): Promise<JWTPayload | null> {
   // A signed token is not enough on its own: the account must still exist and be an admin.
   const user = await prisma.user.findUnique({ where: { id: payload.userId }, select: { role: true } });
   return user?.role === "admin" ? payload : null;
+}
+
+/**
+ * Guard for server-rendered admin pages. Middleware only checks the token's signature and expiry;
+ * this also confirms the account still exists and is an admin, so deleting or demoting the user
+ * revokes page access immediately. Called in each page (not the layout), because Next.js can skip
+ * re-rendering a layout on client-side navigation.
+ */
+export async function requireAdminPage(): Promise<JWTPayload> {
+  const user = await getAuthUser();
+  // "expired" tells middleware to clear the cookie instead of bouncing back to /admin (no redirect loop).
+  if (!user) redirect("/admin/login?expired=1");
+  return user;
 }
 
 export async function requireAuth(
