@@ -1,8 +1,11 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import prisma from "@/lib/prisma";
-import { requireAuth } from "@/lib/auth";
+import { requireAuth, getAuthUser } from "@/lib/auth";
+import { projectUpdateSchema } from "@/lib/career/projectInput";
+import { saveRevision } from "@/lib/career/revisions";
 
 export async function GET(
   request: NextRequest,
@@ -11,7 +14,8 @@ export async function GET(
   try {
     const { slug } = await params;
     const project = await prisma.project.findUnique({ where: { slug } });
-    if (!project) {
+    // Drafts are only readable by the admin (the edit form loads them through here).
+    if (!project || (!project.published && !(await getAuthUser().catch(() => null)))) {
       return NextResponse.json(
         { error: "Project not found" },
         { status: 404 }
@@ -36,15 +40,28 @@ export async function PUT(
     if (auth instanceof NextResponse) return auth;
 
     const { slug } = await params;
-    const body = await request.json();
+    const parsed = projectUpdateSchema.safeParse(await request.json().catch(() => null));
+    if (!parsed.success) {
+      return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Invalid data", issues: parsed.error.issues }, { status: 400 });
+    }
+    const { caseStudy, description, ...rest } = parsed.data;
 
     const project = await prisma.project.update({
       where: { slug },
-      data: body,
+      data: {
+        ...rest,
+        ...(description !== undefined ? { description: description as Prisma.InputJsonValue } : {}),
+        ...(caseStudy !== undefined ? { caseStudy: caseStudy ? (caseStudy as Prisma.InputJsonValue) : Prisma.DbNull } : {}),
+      },
     });
+    // History covers the case study and the published switch (the fields this feature added).
+    if (caseStudy !== undefined || rest.published !== undefined) {
+      await saveRevision("project", project.id, { caseStudy: project.caseStudy ?? null, published: project.published }, rest.published === undefined ? "Saved" : project.published ? "Saved (published)" : "Saved (draft)");
+    }
 
     return NextResponse.json({ project });
   } catch (error) {
+    if ((error as { code?: string })?.code === "P2025") return NextResponse.json({ error: "Project not found" }, { status: 404 });
     console.error("Update project error:", error);
     return NextResponse.json(
       { error: "Internal server error" },

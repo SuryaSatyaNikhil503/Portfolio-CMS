@@ -11,7 +11,7 @@ export async function GET(request: NextRequest) {
     const auth = await requireAuth(request);
     if (auth instanceof NextResponse) return auth;
     const projects = await prisma.project.findMany({ orderBy: { createdAt: "desc" } });
-    return NextResponse.json({ projects: projects.map(({ description, ...p }) => ({ ...p, hasDescription: tiptapText(description).length > 0 })) });
+    return NextResponse.json({ projects: projects.map(({ description, caseStudy, ...p }) => ({ ...p, hasDescription: tiptapText(description).length > 0, hasCaseStudy: !!caseStudy })) });
   } catch (error) {
     console.error("Admin projects error:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });

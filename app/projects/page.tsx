@@ -1,17 +1,16 @@
 import { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import ProjectCard from "@/components/ProjectCard";
 import prisma from "@/lib/prisma";
 
-export const metadata: Metadata = {
-  title: "Projects",
-  description: "A showcase of my projects and work.",
-};
+export const metadata: Metadata = pageMeta({ path: "/projects", title: "Projects", description: "A showcase of my projects and work." });
 
 export const dynamic = "force-dynamic";
 
 async function getProjects() {
   try {
     const projects = await prisma.project.findMany({
+      where: { published: true },
       orderBy: [
         { featured: "desc" },
         { createdAt: "desc" },

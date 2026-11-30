@@ -1,15 +1,14 @@
 import { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import Image from "next/image";
 import prisma from "@/lib/prisma";
 import TipTapRenderer, { TipTapNode } from "@/components/TipTapRenderer";
 import Icon, { type IconName } from "@/components/ui/Icon";
 import { getPortfolioStats } from "@/lib/getPortfolioStats";
+import { getPublishedHire } from "@/lib/career/store";
 
-export const metadata: Metadata = {
-  title: "About",
-  description: "Learn more about me, my background, and what drives me.",
-};
+export const metadata: Metadata = pageMeta({ path: "/about", title: "About", description: "Learn more about me, my background, and what drives me." });
 
 export const dynamic = "force-dynamic";
 
@@ -37,7 +36,7 @@ function bioHasText(bio: TipTapNode | undefined): boolean {
 }
 
 export default async function AboutPage() {
-  const [about, stats] = await Promise.all([getAbout(), getPortfolioStats()]);
+  const [about, stats, hire] = await Promise.all([getAbout(), getPortfolioStats(), getPublishedHire()]);
   const bio = about?.bio as unknown as TipTapNode | undefined;
 
   return (
@@ -70,7 +69,11 @@ export default async function AboutPage() {
                   <small>Availability</small>
                   <b>
                     {(about?.openToWork ?? true) ? (
-                      <span className="status" style={{ padding: "3px 10px 3px 9px", fontSize: 13, boxShadow: "none" }}><i />Open to Work</span>
+                      hire ? (
+                        <Link className="status" href="/hire" style={{ padding: "3px 10px 3px 9px", fontSize: 13, boxShadow: "none" }}><i />Open to Work</Link>
+                      ) : (
+                        <span className="status" style={{ padding: "3px 10px 3px 9px", fontSize: 13, boxShadow: "none" }}><i />Open to Work</span>
+                      )
                     ) : (
                       "Not looking right now"
                     )}

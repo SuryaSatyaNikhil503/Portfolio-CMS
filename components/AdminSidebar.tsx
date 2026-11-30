@@ -20,6 +20,10 @@ const groups: { title: string; items: { name: string; href: string; icon: IconNa
     { name: "Experience", href: "/admin/experience", icon: "brief" },
     { name: "About", href: "/admin/about", icon: "user" },
   ] },
+  { title: "Career", items: [
+    { name: "Hire page", href: "/admin/hire", icon: "flag" },
+    { name: "Web résumé", href: "/admin/resume", icon: "layers" },
+  ] },
   { title: "Community", items: [
     { name: "Comments", href: "/admin/comments", icon: "msg" },
     { name: "Subscribers", href: "/admin/subscribers", icon: "mail" },

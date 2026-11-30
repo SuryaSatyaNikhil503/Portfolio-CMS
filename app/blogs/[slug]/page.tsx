@@ -9,6 +9,10 @@ import Toc from "@/components/blog/Toc";
 import { extractHeadings } from "@/lib/headings";
 import CommentSection from "@/components/CommentSection";
 import NewsletterForm from "@/components/NewsletterForm";
+import { blogPostingJsonLd, safeJsonLd } from "@/lib/jsonld";
+
+const AUTHOR = "Surya Satya Nikhil Gadhavajula";
+const ogFallback = (site: string, slug: string) => `${site}/api/og?type=blog&slug=${encodeURIComponent(slug)}`;
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +45,12 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
       url,
       title: blog.title,
       description: blog.excerpt || `Read ${blog.title}`,
-      images: blog.thumbnail ? [{ url: blog.thumbnail }] : [],
+      // Posts with no thumbnail get a generated preview image (posts with one keep it, unchanged).
+      images: blog.thumbnail ? [{ url: blog.thumbnail }] : [{ url: ogFallback(siteUrl, slug), width: 1200, height: 630 }],
+      publishedTime: blog.createdAt.toISOString(),
+      modifiedTime: blog.updatedAt.toISOString(),
+      authors: [AUTHOR],
+      tags: blog.tags,
     },
   };
 }
@@ -56,8 +65,12 @@ export default async function BlogDetailPage({ params }: { params: Promise<{ slu
   const toc = extractHeadings(doc);
   const date = new Date(blog.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://yoursite.com";
+  const ld = blogPostingJsonLd(blog, { site: siteUrl, author: AUTHOR, image: ogFallback(siteUrl, slug) });
+
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(ld) }} />
       <div className="post-head">
         <Link href="/blogs" className="btn t s"><Icon name="back" size={15} /> Back to Blog</Link>
         {blog.tags && blog.tags.length > 0 && (

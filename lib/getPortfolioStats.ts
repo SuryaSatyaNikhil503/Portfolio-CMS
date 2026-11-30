@@ -94,7 +94,7 @@ export async function getPortfolioStats(): Promise<PortfolioStats> {
             prisma.experience.findMany({
                 select: { role: true, startDate: true, endDate: true },
             }),
-            prisma.project.count(),
+            prisma.project.count({ where: { published: true } }),
             prisma.blog.count({ where: { published: true } }),
         ]);
 

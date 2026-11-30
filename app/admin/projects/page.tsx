@@ -5,6 +5,9 @@ import dynamic from "next/dynamic";
 import Image from "next/image";
 import PageHead from "@/components/admin/PageHead";
 import Icon from "@/components/ui/Icon";
+import CaseStudyFields, { emptyCaseStudy } from "@/components/admin/CaseStudyFields";
+import RevisionList from "@/components/admin/RevisionList";
+import type { CaseStudy } from "@/lib/career/schemas";
 
 const TipTapEditor = dynamic(() => import("@/editor/TipTapEditor"), {
   ssr: false,
@@ -12,7 +15,7 @@ const TipTapEditor = dynamic(() => import("@/editor/TipTapEditor"), {
 });
 
 interface Project {
-  id: string; title: string; slug: string; thumbnail: string; techStack: string[]; githubLink: string; liveDemoLink: string; featured: boolean; hasDescription: boolean;
+  id: string; title: string; slug: string; thumbnail: string; techStack: string[]; githubLink: string; liveDemoLink: string; featured: boolean; hasDescription: boolean; published: boolean; hasCaseStudy?: boolean;
 }
 const EMPTY_DOC = { type: "doc", content: [] };
 
@@ -31,6 +34,11 @@ export default function AdminProjectsPage() {
   const [editorKey, setEditorKey] = useState(0);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [published, setPublished] = useState(true);
+  const [caseStudy, setCaseStudy] = useState<CaseStudy | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState("");
+  const [revKey, setRevKey] = useState(0);
   const thumbRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => { fetchProjects(); }, []);
@@ -47,13 +55,14 @@ export default function AdminProjectsPage() {
     }
   };
 
-  const reset = () => { setOpen(false); setEditingSlug(null); setTitle(""); setTechStack(""); setGithubLink(""); setLiveDemoLink(""); setFeatured(false); setThumbnailUrl(""); setDescription(EMPTY_DOC); setEditorKey((k) => k + 1); };
+  const reset = () => { setOpen(false); setEditingSlug(null); setTitle(""); setTechStack(""); setGithubLink(""); setLiveDemoLink(""); setFeatured(false); setThumbnailUrl(""); setDescription(EMPTY_DOC); setEditorKey((k) => k + 1); setPublished(true); setCaseStudy(null); setEditingId(null); setSaveError(""); };
 
   const startEdit = async (p: Project) => {
     const res = await fetch(`/api/projects/${p.slug}`);
     const data = await res.json();
     setEditingSlug(p.slug); setTitle(p.title); setTechStack(p.techStack.join(", ")); setGithubLink(p.githubLink); setLiveDemoLink(p.liveDemoLink); setFeatured(p.featured); setThumbnailUrl(p.thumbnail);
     setDescription(data.project?.description ?? EMPTY_DOC); setEditorKey((k) => k + 1); setOpen(true);
+    setPublished(data.project?.published ?? true); setCaseStudy(data.project?.caseStudy ?? null); setEditingId(data.project?.id ?? null); setSaveError("");
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
@@ -78,9 +87,11 @@ export default function AdminProjectsPage() {
     e.preventDefault();
     setSaving(true);
     try {
-      const body = { title, thumbnail: thumbnailUrl, techStack: techStack.split(",").map((t) => t.trim()).filter(Boolean), githubLink, liveDemoLink, featured, description };
+      setSaveError("");
+      const body = { title, thumbnail: thumbnailUrl, techStack: techStack.split(",").map((t) => t.trim()).filter(Boolean), githubLink, liveDemoLink, featured, description, published, caseStudy };
       const res = await fetch(editingSlug ? `/api/projects/${editingSlug}` : "/api/projects", { method: editingSlug ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-      if (res.ok) { reset(); fetchProjects(); }
+      if (res.ok) { reset(); fetchProjects(); setRevKey((k) => k + 1); }
+      else setSaveError((await res.json().catch(() => ({}))).error ?? "Could not save");
     } catch (error) {
       console.error("Error:", error);
     } finally {
@@ -123,12 +134,24 @@ export default function AdminProjectsPage() {
               <label className="switch" role="switch" aria-checked={featured} tabIndex={0} onClick={() => setFeatured((v) => !v)} onKeyDown={(e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); setFeatured((v) => !v); } }}>
                 <span className={"tr" + (featured ? "" : " off")} /><span><b>Featured</b></span>
               </label>
+              <label className="switch" role="switch" aria-checked={published} tabIndex={0} onClick={() => setPublished((v) => !v)} onKeyDown={(e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); setPublished((v) => !v); } }}>
+                <span className={"tr" + (published ? "" : " off")} /><span><b>Published</b> <span className="muted">(off = draft, hidden from the site)</span></span>
+              </label>
             </div>
             <div className="full">
               <label className="label">Description <span className="muted">(shown on the project page)</span></label>
               <TipTapEditor key={editorKey} content={description} onChange={setDescription} blogSlug={editingSlug ?? undefined} />
             </div>
+            <div className="full">
+              <div className="hd" style={{ marginTop: 8 }}>
+                <div><h3>Case study</h3><p>Optional. Shown above the description as Context, Problem, Approach, Results.</p></div>
+                {caseStudy ? <button type="button" className="btn s t" onClick={() => confirm("Remove the case study from this project?") && setCaseStudy(null)}>Remove case study</button> : <button type="button" className="btn s" onClick={() => setCaseStudy(emptyCaseStudy)}><Icon name="plus" size={14} /> Add case study</button>}
+              </div>
+              {caseStudy && <CaseStudyFields value={caseStudy} onChange={setCaseStudy} slug={editingSlug ?? title.toLowerCase().replace(/[^a-z0-9]+/g, "-")} />}
+            </div>
+            {editingId && <div className="full"><RevisionList entity="project" entityId={editingId} reloadKey={revKey} onRestored={() => { const p = projects.find((x) => x.id === editingId); if (p) startEdit(p); }} /></div>}
           </div>
+          {saveError && <div role="alert" className="loginerr" style={{ marginTop: 12 }}>{saveError}</div>}
           <div className="toolbar" style={{ marginTop: 14 }}>
             <button type="submit" className="btn p" disabled={saving}><Icon name="check" size={16} /> {saving ? "Saving…" : editingSlug ? "Save project" : "Add project"}</button>
             <button type="button" className="btn" onClick={reset}>Cancel</button>
@@ -151,7 +174,7 @@ export default function AdminProjectsPage() {
                     <td className="tt">
                       <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
                         {p.thumbnail ? <Image src={p.thumbnail} alt="" width={54} height={40} style={{ width: 54, height: 40, objectFit: "cover", borderRadius: 8, flex: "none" }} /> : <span className="ph v1" style={{ width: 54, height: 40, borderRadius: 8, flex: "none" }} />}
-                        <div>{p.title}<small>/projects/{p.slug}</small></div>
+                        <div>{p.title}{!p.published && <span className="pill warn nodot" style={{ marginLeft: 6 }}>Draft</span>}{p.hasCaseStudy && <span className="pill info nodot" style={{ marginLeft: 6 }}>Case study</span>}<small>/projects/{p.slug}</small></div>
                       </div>
                     </td>
                     <td><div className="chips">{p.techStack.slice(0, 3).map((t) => <span key={t} className="chip mono">{t}</span>)}{p.techStack.length > 3 && <span className="chip mono">+{p.techStack.length - 3}</span>}</div></td>
