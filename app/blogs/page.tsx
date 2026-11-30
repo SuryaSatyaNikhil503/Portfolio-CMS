@@ -1,17 +1,14 @@
 import { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import BlogsExplorer from "@/components/blog/BlogsExplorer";
 import prisma from "@/lib/prisma";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMeta({
+  path: "/blogs",
   title: "Blogs",
-  description:
-    "Technical articles about system design, software architecture, and modern development.",
-  // A page-level `alternates` replaces the layout's, so the inherited canonical is restated unchanged (SEO baseline).
-  alternates: {
-    canonical: process.env.NEXT_PUBLIC_SITE_URL || "https://yoursite.com",
-    types: { "application/rss+xml": [{ url: "/rss.xml", title: "Blog RSS feed" }] },
-  },
-};
+  description: "Technical articles about system design, software architecture, and modern development.",
+  types: { "application/rss+xml": [{ url: "/rss.xml", title: "Blog RSS feed" }] },
+});
 
 export const dynamic = "force-dynamic";
 

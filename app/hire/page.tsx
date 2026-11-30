@@ -23,7 +23,8 @@ export async function generateMetadata(): Promise<Metadata> {
     title: "Hire me",
     description,
     alternates: { canonical: `${siteUrl}/hire` },
-    openGraph: { type: "website", url: `${siteUrl}/hire`, title: h.headline, description, images: [{ url: `${siteUrl}/api/og?type=hire` }] },
+    openGraph: { type: "website", url: `${siteUrl}/hire`, title: h.headline, description, siteName: "Surya Satya Nikhil Gadhavajula", images: [{ url: `${siteUrl}/api/og?type=hire` }] },
+    twitter: { card: "summary_large_image", title: h.headline, description, images: [`${siteUrl}/api/og?type=hire`] },
   };
 }
 

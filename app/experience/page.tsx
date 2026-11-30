@@ -1,11 +1,9 @@
 import { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import TimelineItem from "@/components/TimelineItem";
 import prisma from "@/lib/prisma";
 
-export const metadata: Metadata = {
-  title: "Experience",
-  description: "My professional work history and experience.",
-};
+export const metadata: Metadata = pageMeta({ path: "/experience", title: "Experience", description: "My professional work history and experience." });
 
 export const dynamic = "force-dynamic";
 

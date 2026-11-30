@@ -1,11 +1,9 @@
 import { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import SkillIcon from "@/components/SkillIcon";
 import prisma from "@/lib/prisma";
 
-export const metadata: Metadata = {
-  title: "Skills",
-  description: "Technologies and tools I work with.",
-};
+export const metadata: Metadata = pageMeta({ path: "/skills", title: "Skills", description: "Technologies and tools I work with." });
 
 export const dynamic = "force-dynamic";
 

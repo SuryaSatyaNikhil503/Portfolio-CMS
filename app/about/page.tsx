@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import Image from "next/image";
 import prisma from "@/lib/prisma";
@@ -7,10 +8,7 @@ import Icon, { type IconName } from "@/components/ui/Icon";
 import { getPortfolioStats } from "@/lib/getPortfolioStats";
 import { getPublishedHire } from "@/lib/career/store";
 
-export const metadata: Metadata = {
-  title: "About",
-  description: "Learn more about me, my background, and what drives me.",
-};
+export const metadata: Metadata = pageMeta({ path: "/about", title: "About", description: "Learn more about me, my background, and what drives me." });
 
 export const dynamic = "force-dynamic";
 

@@ -38,7 +38,8 @@ export async function generateMetadata({ searchParams }: { searchParams: SP }): 
     description,
     keywords,
     alternates: { canonical: `${siteUrl}/resume` },
-    openGraph: { type: "profile", url: `${siteUrl}/resume`, title: `${data.name}, ${data.headline.split("|")[0].trim()}`, description, images: [{ url: `${siteUrl}/api/og?type=resume` }] },
+    openGraph: { type: "profile", url: `${siteUrl}/resume`, title: `${data.name}, ${data.headline.split("|")[0].trim()}`, description, siteName: "Surya Satya Nikhil Gadhavajula", images: [{ url: `${siteUrl}/api/og?type=resume` }] },
+    twitter: { card: "summary_large_image", title: `${data.name}, ${data.headline.split("|")[0].trim()}`, description, images: [`${siteUrl}/api/og?type=resume`] },
     ...(preview ? { robots: { index: false, follow: false } } : {}),
   };
 }
