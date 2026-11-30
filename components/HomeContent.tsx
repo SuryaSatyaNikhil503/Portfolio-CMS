@@ -10,6 +10,7 @@ export interface HomeData {
   title: string;
   openToWork: boolean;
   hasResume: boolean;
+  hireLive?: boolean;
   years: number;
   blogCount: number;
   skills: SkillLike[];
@@ -35,12 +36,17 @@ export default function HomeContent({ d }: { d: HomeData }) {
     <>
       <section className="hero">
         <div className="copy">
-          {d.openToWork && (
+          {d.openToWork && (d.hireLive ? (
+            <Link className="status" href="/hire" aria-label="Open to new roles: see roles, locations and notice period">
+              <i />
+              Open to new roles
+            </Link>
+          ) : (
             <span className="status">
               <i />
               Open to new roles
             </span>
-          )}
+          ))}
           <p className="name">
             {first} {last && <em>{last}</em>}
           </p>

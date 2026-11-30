@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 
 import { MetadataRoute } from "next";
 import prisma from "@/lib/prisma";
+import { getPublishedHire, getPublishedResume } from "@/lib/career/store";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://suryasatyanikhil.vercel.app";
 
@@ -33,6 +34,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }));
 
     const projects = await prisma.project.findMany({
+      where: { published: true },
       select: { slug: true, updatedAt: true },
       orderBy: { updatedAt: "desc" },
     });
@@ -46,5 +48,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // If DB is unreachable, still return static pages
   }
 
-  return [...staticPages, ...blogPages, ...projectPages];
+  // Career pages appear only while published.
+  const careerPages: MetadataRoute.Sitemap = [];
+  const [hire, resume] = await Promise.all([getPublishedHire().catch(() => null), getPublishedResume().catch(() => null)]);
+  if (hire) careerPages.push({ url: `${siteUrl}/hire`, lastModified: new Date(), changeFrequency: "monthly", priority: 0.8 });
+  if (resume) careerPages.push({ url: `${siteUrl}/resume`, lastModified: resume.updatedAt, changeFrequency: "monthly", priority: 0.8 });
+
+  return [...staticPages, ...careerPages, ...blogPages, ...projectPages];
 }
