@@ -63,6 +63,8 @@ model Project {
   liveDemoLink String   @default("")
   description  Json     @default("{}")
   featured     Boolean  @default(false)
+  published    Boolean  @default(true) // false = draft, hidden from the public site
+  caseStudy    Json? // optional case study (lib/career/schemas.ts caseStudySchema)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -205,4 +207,50 @@ model VisitEvent {
   @@index([sessionId])
   @@index([name, createdAt])
   @@map("visit_events")
+}
+
+// ---- Career: Hire page and web résumé (singletons), with a revision history ----
+
+model HirePage {
+  id          String   @id @default(cuid())
+  headline    String   @default("")
+  intro       String   @default("")
+  roles       String[] @default([])
+  currentCity String   @default("")
+  relocateTo  String[] @default([])
+  noticeDays  Int      @default(30)
+  workModes   String[] @default([])
+  calendlyUrl String   @default("")
+  email       String   @default("")
+  showEmail   Boolean  @default(false)
+  published   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("hire_page")
+}
+
+model WebResume {
+  id           String    @id @default(cuid())
+  sourcePdfUrl String    @default("")
+  draft        Json      @default("{}") // lib/career/schemas.ts resumeSchema
+  published    Json? // what /resume shows; null = not published
+  keywords     String[]  @default([])
+  publishedAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@map("web_resume")
+}
+
+model ContentRevision {
+  id        String   @id @default(cuid())
+  entity    String // "hire" | "resume" | "project"
+  entityId  String
+  snapshot  Json
+  note      String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId, createdAt])
+  @@map("content_revisions")
 }
