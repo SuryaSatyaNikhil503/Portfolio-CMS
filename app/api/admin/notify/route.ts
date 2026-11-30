@@ -37,8 +37,8 @@ export async function POST(request: NextRequest) {
         <h1 style="color:#7088FF;margin-bottom:8px;font-size:24px;">New Article Published!</h1>
         <h2 style="font-size:20px;margin-bottom:12px;color:#EAEEF8;">${esc(blog.title)}</h2>
         ${blog.excerpt ? `<p style="color:#94A3B8;margin-bottom:20px;">${esc(blog.excerpt)}</p>` : ""}
-        ${blog.thumbnail ? `<img src="${blog.thumbnail}" alt="${esc(blog.title)}" style="width:100%;border-radius:8px;margin-bottom:20px;" />` : ""}
-        <a href="${blogUrl}" style="display:inline-block;background:#7088FF;color:#0B0F1C;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;">Read Article</a>
+        ${/^https:\/\//i.test(blog.thumbnail) ? `<img src="${esc(blog.thumbnail)}" alt="${esc(blog.title)}" style="width:100%;border-radius:8px;margin-bottom:20px;" />` : ""}
+        <a href="${esc(blogUrl)}" style="display:inline-block;background:#7088FF;color:#0B0F1C;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;">Read Article</a>
         <p style="margin-top:24px;font-size:12px;color:#64748B;">
           You are receiving this because you subscribed to Nikhil's newsletter.
         </p>

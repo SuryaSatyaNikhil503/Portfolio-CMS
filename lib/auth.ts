@@ -1,10 +1,12 @@
 import jwt from "jsonwebtoken";
 import { cookies } from "next/headers";
 import { NextRequest, NextResponse } from "next/server";
+import { redirect } from "next/navigation";
 import prisma from "./prisma";
 
 const TOKEN_NAME = "portfolio_token";
-const TOKEN_EXPIRY = "7d";
+const TOKEN_TTL_SECONDS = 60 * 60 * 24; // 1 day: a stolen cookie stops working sooner
+const JWT_ALG = "HS256" as const;
 
 function getJwtSecret(): string {
   const secret = process.env.JWT_SECRET;
@@ -19,12 +21,13 @@ export interface JWTPayload {
 }
 
 export function signToken(payload: JWTPayload): string {
-  return jwt.sign(payload, getJwtSecret(), { expiresIn: TOKEN_EXPIRY });
+  return jwt.sign(payload, getJwtSecret(), { algorithm: JWT_ALG, expiresIn: TOKEN_TTL_SECONDS });
 }
 
 export function verifyToken(token: string): JWTPayload | null {
   try {
-    return jwt.verify(token, getJwtSecret()) as JWTPayload;
+    // Pin the algorithm so a token signed any other way (or with "none") is always rejected.
+    return jwt.verify(token, getJwtSecret(), { algorithms: [JWT_ALG] }) as JWTPayload;
   } catch {
     return null;
   }
@@ -34,11 +37,12 @@ export async function setAuthCookie(payload: JWTPayload): Promise<void> {
   const token = signToken(payload);
   const cookieStore = await cookies();
   cookieStore.set(TOKEN_NAME, token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "lax",
-    maxAge: 60 * 60 * 24 * 7, // 7 days
+    httpOnly: true, // page JavaScript (and any injected script) can never read it
+    secure: process.env.NODE_ENV === "production", // HTTPS only in production
+    sameSite: "strict", // never sent on requests started by another site (CSRF)
+    maxAge: TOKEN_TTL_SECONDS,
     path: "/",
+    priority: "high",
   });
 }
 
@@ -51,7 +55,24 @@ export async function getAuthUser(): Promise<JWTPayload | null> {
   const cookieStore = await cookies();
   const token = cookieStore.get(TOKEN_NAME)?.value;
   if (!token) return null;
-  return verifyToken(token);
+  const payload = verifyToken(token);
+  if (!payload) return null;
+  // A signed token is not enough on its own: the account must still exist and be an admin.
+  const user = await prisma.user.findUnique({ where: { id: payload.userId }, select: { role: true } });
+  return user?.role === "admin" ? payload : null;
+}
+
+/**
+ * Guard for server-rendered admin pages. Middleware only checks the token's signature and expiry;
+ * this also confirms the account still exists and is an admin, so deleting or demoting the user
+ * revokes page access immediately. Called in each page (not the layout), because Next.js can skip
+ * re-rendering a layout on client-side navigation.
+ */
+export async function requireAdminPage(): Promise<JWTPayload> {
+  const user = await getAuthUser();
+  // "expired" tells middleware to clear the cookie instead of bouncing back to /admin (no redirect loop).
+  if (!user) redirect("/admin/login?expired=1");
+  return user;
 }
 
 export async function requireAuth(
@@ -71,8 +92,8 @@ export async function requireAuth(
   const user = await prisma.user.findUnique({
     where: { id: payload.userId },
   });
-  if (!user) {
-    return NextResponse.json({ error: "User not found" }, { status: 401 });
+  if (!user || user.role !== "admin") {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   return payload;

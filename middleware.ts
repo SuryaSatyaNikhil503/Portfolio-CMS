@@ -13,6 +13,14 @@ async function verifyJWT(token: string, secret: string): Promise<boolean> {
 
     const [headerB64, payloadB64, signatureB64] = parts;
     const encoder = new TextEncoder();
+    const b64urlDecode = (s: string) => {
+      const b = s.replace(/-/g, "+").replace(/_/g, "/");
+      return atob(b + (b.length % 4 ? "=".repeat(4 - (b.length % 4)) : ""));
+    };
+
+    // Only accept the one algorithm we sign with (blocks "alg: none" and algorithm-confusion tricks).
+    const header = JSON.parse(b64urlDecode(headerB64));
+    if (header?.alg !== "HS256") return false;
 
     const key = await crypto.subtle.importKey(
       "raw",
@@ -38,11 +46,9 @@ async function verifyJWT(token: string, secret: string): Promise<boolean> {
     if (!valid) return false;
 
     // Check expiry
-    const payloadJson = atob(
-      payloadB64.replace(/-/g, "+").replace(/_/g, "/")
-    );
-    const payload = JSON.parse(payloadJson);
-    if (payload.exp && payload.exp * 1000 < Date.now()) return false;
+    const payload = JSON.parse(b64urlDecode(payloadB64));
+    // Tokens without an expiry are rejected too: every token we issue has one.
+    if (typeof payload.exp !== "number" || payload.exp * 1000 < Date.now()) return false;
 
     return true;
   } catch {
@@ -62,6 +68,13 @@ export async function middleware(request: NextRequest) {
 
   // If already authenticated, bounce away from the login page
   if (isLoginPage) {
+    // Sent here by requireAdminPage: the token is validly signed but the account was removed or
+    // demoted. Clear the cookie and show the form, instead of bouncing to /admin and looping.
+    if (request.nextUrl.searchParams.has("expired")) {
+      const response = NextResponse.next({ request: { headers: requestHeaders } });
+      if (token) response.cookies.delete(TOKEN_NAME);
+      return response;
+    }
     if (token && secret && (await verifyJWT(token, secret))) {
       return NextResponse.redirect(new URL("/admin", request.url));
     }

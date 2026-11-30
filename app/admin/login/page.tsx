@@ -28,6 +28,7 @@ export default function AdminLoginPage() {
         router.push("/admin");
         router.refresh();
       } else {
+        setPassword(""); // don't keep a wrong password sitting in page memory
         setError(data.error || "Invalid credentials");
       }
     } catch {
