@@ -6,8 +6,9 @@ import Tracker from "@/components/analytics/Tracker";
 import MeasurementNotice from "@/components/analytics/MeasurementNotice";
 import { usePathname } from "next/navigation";
 import { useState, useEffect } from "react";
+import type { CareerLinks } from "@/components/Navbar";
 
-export default function Footer() {
+export default function Footer({ career = { hire: false, resume: false } }: { career?: CareerLinks }) {
   const pathname = usePathname();
   const [githubUrl, setGithubUrl] = useState("");
   const [linkedinUrl, setLinkedinUrl] = useState("");
@@ -45,6 +46,8 @@ export default function Footer() {
         <Link href="/experience">Experience</Link>
         <Link href="/projects">Projects</Link>
         <Link href="/blogs">Blogs</Link>
+        {career.resume && <Link href="/resume">Résumé</Link>}
+        {career.hire && <Link href="/hire">Hire me</Link>}
         <Link href="/privacy">Privacy</Link>
       </nav>
       <div className="flex items-center gap-4">
