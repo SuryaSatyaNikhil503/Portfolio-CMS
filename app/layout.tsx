@@ -4,6 +4,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import prisma from "@/lib/prisma";
+import { getCareerLinks } from "@/lib/career/store";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://yoursite.com";
 
@@ -55,9 +56,12 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const about = await prisma.about.findFirst({
-    select: { githubUrl: true, linkedinUrl: true },
-  }).catch(() => null);
+  const [about, career] = await Promise.all([
+    prisma.about.findFirst({
+      select: { githubUrl: true, linkedinUrl: true },
+    }).catch(() => null),
+    getCareerLinks(),
+  ]);
 
   const sameAs = [
     about?.githubUrl,
@@ -86,9 +90,9 @@ export default async function RootLayout({
       </head>
       <body className="noise min-h-screen flex flex-col">
         <ThemeProvider>
-          <Navbar />
+          <Navbar career={career} />
           <main className="flex-1 pt-16">{children}</main>
-          <Footer />
+          <Footer career={career} />
         </ThemeProvider>
       </body>
     </html>

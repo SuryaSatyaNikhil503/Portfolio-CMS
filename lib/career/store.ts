@@ -45,3 +45,12 @@ export async function getPublishedResume(): Promise<{ data: ResumeData; keywords
   const parsed = resumeSchema.safeParse(row.published);
   return parsed.success ? { data: parsed.data, keywords: row.keywords, publishedAt: row.publishedAt, updatedAt: row.updatedAt } : null;
 }
+
+/** Which career pages are live, for the site navigation (cheap: two one-column reads). */
+export async function getCareerLinks(): Promise<{ hire: boolean; resume: boolean }> {
+  const [h, r] = await Promise.all([
+    prisma.hirePage.findFirst({ select: { published: true } }).catch(() => null),
+    prisma.webResume.findFirst({ select: { published: true } }).catch(() => null),
+  ]);
+  return { hire: !!h?.published, resume: r?.published != null };
+}

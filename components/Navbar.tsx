@@ -15,8 +15,15 @@ const navLinks = [
   { name: "Blogs", href: "/blogs" },
 ];
 
-export default function Navbar() {
+export type CareerLinks = { hire: boolean; resume: boolean };
+
+export default function Navbar({ career = { hire: false, resume: false } }: { career?: CareerLinks }) {
   const pathname = usePathname();
+  // The web résumé joins the links while it is published; "Hire me" becomes the main button while /hire is live.
+  const links = career.resume ? [...navLinks, { name: "Résumé", href: "/resume" }] : navLinks;
+  const cta = career.hire
+    ? <Link className="btn s p" href="/hire" aria-current={pathname === "/hire" ? "page" : undefined}><Icon name="brief" size={15} /> Hire me</Link>
+    : <a className="btn s p" href="/api/resume/download" data-resume><Icon name="download" size={15} /> Résumé</a>;
   const [isOpen, setIsOpen] = useState(false);
 
   if (pathname.startsWith("/admin")) return null;
@@ -28,7 +35,7 @@ export default function Navbar() {
       </Link>
 
       <nav className="plinks" aria-label="Main">
-        {navLinks.map((link) => (
+        {links.map((link) => (
           <Link key={link.href} href={link.href} className={pathname === link.href ? "on" : undefined} aria-current={pathname === link.href ? "page" : undefined}>
             {link.name}
           </Link>
@@ -37,9 +44,7 @@ export default function Navbar() {
 
       <div className="right">
         <ThemeToggle />
-        <a className="btn s p" href="/api/resume/download" data-resume>
-          <Icon name="download" size={15} /> Résumé
-        </a>
+        {cta}
         <button type="button" className="tbtn menu-btn" aria-label="Toggle menu" aria-expanded={isOpen} onClick={() => setIsOpen((o) => !o)}>
           <Icon name={isOpen ? "x" : "menu"} size={18} />
         </button>
@@ -47,13 +52,18 @@ export default function Navbar() {
 
       {isOpen && (
         <nav className="pnav-sheet" aria-label="Mobile">
-          {navLinks.map((link) => (
+          {links.map((link) => (
             <Link key={link.href} href={link.href} onClick={() => setIsOpen(false)} className={pathname === link.href ? "on" : undefined}>
               {link.name}
             </Link>
           ))}
-          <a className="btn p" href="/api/resume/download" data-resume>
-            <Icon name="download" size={16} /> Résumé
+          {career.hire && (
+            <Link className="btn p" href="/hire" onClick={() => setIsOpen(false)}>
+              <Icon name="brief" size={16} /> Hire me
+            </Link>
+          )}
+          <a className={career.hire ? "btn" : "btn p"} href="/api/resume/download" data-resume>
+            <Icon name="download" size={16} /> Résumé PDF
           </a>
         </nav>
       )}
