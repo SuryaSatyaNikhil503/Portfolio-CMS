@@ -49,7 +49,7 @@ export const resumeSchema = z.object({
     company: text(120), role: text(120), location: text(100), start: text(30), end: text(30),
     bullets: z.array(bullet).max(20),
   })).max(15),
-  skills: z.array(z.object({ group: text(60), items: list(40, 60) })).max(15),
+  skills: z.array(z.object({ group: text(60), items: list(40, 200) })).max(15),
   certifications: list(15, 200),
   education: z.array(z.object({ school: text(150), degree: text(200), start: text(30), end: text(30), notes: list(10, 400) })).max(6),
 });

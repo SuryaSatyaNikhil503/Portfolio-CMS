@@ -1,0 +1,51 @@
+Surya Satya Nikhil
+Software Developer | Full Stack and AI Engineering | Hyderabad, India
+Phone: 9000000000 Email: candidate@example.com LinkedIn: linkedin.com/in/gssnikhil GitHub: github.com/SuryaSatyaNikhil503
+Portfolio: suryasatyanikhil.vercel.app
+PROFESSIONAL SUMMARY
+Software Developer with close to 3 years of experience owning backend and full stack work from ambiguous idea to production.
+Architected a serverless pricing engine that cut avoidable carrier surcharge exposure by nearly 70 percent, and independently built
+an agentic AI tool with a self checking validation layer and 96 automated tests. Thrives in small teams where one engineer owns
+the outcome.
+PROFESSIONAL EXPERIENCE
+iQuadra Information Services | Software Developer | Hyderabad, India | Jan 2024 - Present
+• Conceived, architected, and built an agentic AI status reporting tool on my own initiative, measured by 96 automated tests passing
+against live GitHub and Jira data across 250 plus repositories, by separating evidence gathering from writing and adding a validation
+step that discards any statement not backed by source evidence.
+• Owned a full stack shipping analytics dashboard from scratch with React, Node.js, and PostgreSQL using AI assisted development,
+measured by cutting full history load time from a request timeout to well under a second in production, by restructuring a multi million
+row query, adding bounded pagination, and verifying identical output before rollout.
+• Built a serverless pricing engine in Python from design through live production traffic, measured by zero checkout blocking incidents
+across 90 unit and 92 integration tests, using a nearest neighbor lookup on AWS Lambda and API Gateway behind a feature flag with a
+timeout and safe fallback, replacing a formula that mispriced every large format order.
+• Diagnosed a silent product identification defect that had gone unnoticed for months, measured by raising accurate order recognition
+from roughly 57 percent to 98 percent across dozens of storefronts, by designing a multi level alias resolution layer with a safe fallback.
+• Cut avoidable carrier surcharge exposure by nearly 70 percent, measured by backtesting against thousands of real historical orders
+before rollout, by turning an unhandled carrier packaging rule into business logic shipped behind a feature flag with explicit safety
+invariants.
+• Modernized legacy SOAP based carrier integrations into RESTful microservices, measured by a 60 percent cut in integration
+maintenance effort, by leading the API modernization and retiring the old SOAP code path.
+• Architected OAuth 2.0 based multi client access across shipping and pricing services, measured by 85%+ test coverage using JUnit and
+Mockito, strengthening authentication and reliability.
+• Reduced time to detect and resolve production issues, measured by faster incident response, by adding a Flyway backed audit trail and
+CloudWatch alarms wired to SNS across core services.
+• Strengthened engineering practices across the team, measured by more consistent, maintainable service boundaries in new code, by
+mentoring junior engineers through code reviews and working directly with product and QA to scope and ship features in Agile sprints.
+TECHNICAL SKILLS
+Languages: Java 8+/21, Python 3.10, JavaScript (ES6+), TypeScript, SQL
+AI Engineering: Generative AI Integrations, Agentic Workflows, Prompt Engineering, LLM Output Validation, Claude Code, GitHub Copilot,
+Kiro
+AI-Assisted Full Stack Delivery: React 18, Node.js, Express, Flask
+Backend and APIs: Spring Boot, Spring Security, OAuth 2.0, JWT, RESTful APIs, Microservices, OpenAPI/Swagger, AWS API Gateway,
+WebSockets, JUnit 5, Mockito, pytest
+Databases: PostgreSQL, MySQL, Aurora PostgreSQL, MongoDB, Redis, DynamoDB, Redshift, Flyway
+Cloud and DevOps: AWS (Lambda, API Gateway, S3, EC2, CloudFront, CDK, CodePipeline, CloudWatch, SNS, EventBridge, Secrets
+Manager), Jenkins, Git, GitHub, CI/CD Pipelines
+Practices: System Design, Serverless, Feature Flags, TDD, Code Reviews, Agile (Scrum), Audit Logging, Spec Driven Development
+CERTIFICATIONS
+AWS Certified Cloud Practitioner (Amazon Web Services)
+Idea Originator and Co-author, GENIUS, a SaaS platform exploring practical GenAI capabilities
+EDUCATION
+Aditya Engineering College | Bachelor of Technology, Computer Science and Engineering | 2020 - 2024
+• Key Achievements: Runner up at Smart India Hackathon 2023, selected for OWL Coder, a premium coding program at college, hosted
+events during the annual tech fest, and mentored juniors through the Center of Technical Training.
