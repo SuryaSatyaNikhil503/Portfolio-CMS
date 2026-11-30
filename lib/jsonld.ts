@@ -29,3 +29,25 @@ export function resumeJsonLd(r: ResumeData, opts: { url: string; keywords: strin
     },
   };
 }
+
+/** schema.org BlogPosting for a post page (Google wants headline ≤ 110 characters). */
+export function blogPostingJsonLd(
+  b: { title: string; slug: string; excerpt: string; createdAt: Date; updatedAt: Date; tags: string[]; thumbnail: string },
+  o: { site: string; author: string; image: string },
+) {
+  const url = `${o.site}/blogs/${b.slug}`;
+  const headline = b.title.length > 110 ? b.title.slice(0, 107).trimEnd() + "…" : b.title;
+  return {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    headline,
+    ...(b.excerpt ? { description: b.excerpt } : {}),
+    datePublished: b.createdAt.toISOString(),
+    dateModified: b.updatedAt.toISOString(),
+    author: { "@type": "Person", name: o.author, url: o.site },
+    mainEntityOfPage: url,
+    url,
+    ...(b.thumbnail || o.image ? { image: b.thumbnail || o.image } : {}),
+    ...(b.tags.length ? { keywords: b.tags.join(", ") } : {}),
+  };
+}

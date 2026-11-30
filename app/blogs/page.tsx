@@ -6,6 +6,7 @@ export const metadata: Metadata = {
   title: "Blogs",
   description:
     "Technical articles about system design, software architecture, and modern development.",
+  alternates: { types: { "application/rss+xml": [{ url: "/rss.xml", title: "Blog RSS feed" }] } },
 };
 
 export const dynamic = "force-dynamic";
